@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Seguimiento de Pacientes Crónicos - HSI La Rioja</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .view {
+            display: none;
+        }
+        .view.active {
+            display: block;
+        }
+        .patient-expanded {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .patient-expanded.active {
+            max-height: 2000px;
+            transition: max-height 0.5s ease-in;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <div>
+                        <h1 class="text-2xl font-bold">Sistema de Seguimiento</h1>
+                        <p class="text-sm text-blue-100">Pacientes Crónicos - HSI La Rioja</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button class="flex items-center space-x-2 bg-blue-700 px-4 py-2 rounded-lg hover:bg-blue-600 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                        </svg>
+                        <span class="font-medium" id="alertCount">3 Alertas</span>
+                    </button>
+                    <div class="text-right">
+                        <p class="font-medium">Dr. Juan Ramírez</p>
+                        <p class="text-xs text-blue-100">Médico Clínico</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex space-x-1">
+                <button onclick="changeView('dashboard')" class="nav-btn flex items-center space-x-2 px-6 py-4 border-b-2 border-blue-600 text-blue-600 bg-blue-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <span class="font-medium">Panel Principal</span>
+                </button>
+                <button onclick="changeView('patients')" class="nav-btn flex items-center space-x-2 px-6 py-4 border-b-2 border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <span class="font-medium">Pacientes</span>
+                </button>
+                <button onclick="changeView('reports')" class="nav-btn flex items-center space-x-2 px-6 py-4 border-b-2 border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span class="font-medium">Reportes</span>
+                </button>
+                <button onclick="changeView('alerts')" class="nav-btn flex items-center space-x-2 px-6 py-4 border-b-2 border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <span class="font-medium">Alertas</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="view active">
+            <div class="space-y-6">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Total Pacientes</p>
+                                <p class="text-3xl font-bold text-gray-900 mt-1" id="totalPatients">0</p>
+                            </div>
+                            <svg class="w-12 h-12 text-blue-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Controles Vencidos</p>
+                                <p class="text-3xl font-bold text-red-600 mt-1" id="expiredControls">0</p>
+                            </div>
+                            <svg class="w-12 h-12 text-red-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Próximos 7 días</p>
+                                <p class="text-3xl font-bold text-yellow-600 mt-1" id="upcomingControls">0</p>
+                            </div>
+                            <svg class="w-12 h-12 text-yellow-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Prioridad Alta</p>
+                                <p class="text-3xl font-bold text-orange-600 mt-1" id="highPriority">0</p>
+                            </div>
+                            <svg class="w-12 h-12 text-orange-500 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search and Filters -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="relative">
+                            <svg class="absolute left-3 top-3 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input type="text" id="searchInput" placeholder="Buscar por nombre o DNI..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onkeyup="filterPatients()">
+                        </div>
+                        <select id="filterPriority" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="filterPatients()">
+                            <option value="all">Todas las prioridades</option>
+                            <option value="alta">Prioridad Alta</option>
+                            <option value="media">Prioridad Media</option>
+                            <option value="baja">Prioridad Baja</option>
+                        </select>
+                        <select id="filterStatus" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="filterPatients()">
+                            <option value="all">Todos los estados</option>
+                            <option value="vencido">Vencidos</option>
+                            <option value="programado">Programados</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Patient List -->
+                <div id="patientList" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- Reports View -->
+        <div id="reports-view" class="view">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Reportes de Seguimiento</h2>
+                
+                <div class="space-y-6">
+                    <div class="border-b border-gray-200 pb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Controles Vencidos</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Paciente</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">DNI</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Patología</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Último Control</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Prioridad</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expiredTable" class="divide-y divide-gray-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Controles Próximos (7 días)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Paciente</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">DNI</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Teléfono</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Próximo Turno</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Periodo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="upcomingTable" class="divide-y divide-gray-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts View -->
+        <div id="alerts-view" class="view">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Sistema de Alertas</h2>
+                <div id="alertsList" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- Patients View -->
+        <div id="patients-view" class="view">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Gestión de Pacientes</h2>
+                <button onclick="showAddPatientModal()" class="mb-6 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                    <span>Agregar Nuevo Paciente</span>
+                </button>
+                <div id="allPatientsList"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit Patient Modal -->
+    <div id="editPatientModal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full m-4 max-h-[90vh] overflow-y-auto">
+            <div class="bg-green-600 text-white p-6 rounded-t-lg">
+                <h3 class="text-xl font-bold">Editar Paciente</h3>
+                <p class="text-sm text-green-100 mt-1">Modifique los datos del paciente</p>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <input type="hidden" id="editPatientId">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Nombre Completo <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="editPatientName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            DNI <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="editPatientDNI" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Edad <span class="text-red-500">*</span>
+                        </label>
+                        <input type="number" id="editPatientAge" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Teléfono <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="editPatientPhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Dirección <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="editPatientAddress" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Patologías Crónicas <span class="text-red-500">*</span>
+                    </label>
+                    <div class="space-y-2">
+                        <input type="text" id="editPatientCondition" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" placeholder="Ej: Diabetes Tipo 2">
+                        <button type="button" onclick="addEditCondition()" class="px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition text-sm font-medium">
+                            + Agregar Patología
+                        </button>
+                        <div id="editConditionsList" class="flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Prioridad <span class="text-red-500">*</span>
+                        </label>
+                        <select id="editPatientPriority" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <option value="baja">Baja</option>
+                            <option value="media">Media</option>
+                            <option value="alta">Alta</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Periodo de Control <span class="text-red-500">*</span>
+                        </label>
+                        <select id="editPatientPeriod" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <option value="mensual">Mensual</option>
+                            <option value="trimestral">Trimestral</option>
+                            <option value="semestral">Semestral</option>
+                            <option value="anual">Anual</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Fecha Próximo Turno <span class="text-red-500">*</span>
+                        </label>
+                        <input type="date" id="editPatientNextDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3">
+                <button onclick="closeEditPatientModal()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                    Cancelar
+                </button>
+                <button onclick="updatePatient()" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                    Actualizar Paciente
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Patient Modal -->
+    <div id="addPatientModal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full m-4 max-h-[90vh] overflow-y-auto">
+            <div class="bg-blue-600 text-white p-6 rounded-t-lg">
+                <h3 class="text-xl font-bold">Agregar Nuevo Paciente</h3>
+                <p class="text-sm text-blue-100 mt-1">Complete todos los campos obligatorios</p>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Nombre Completo <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="newPatientName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ej: María González">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            DNI <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="newPatientDNI" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ej: 35.123.456">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Edad <span class="text-red-500">*</span>
+                        </label>
+                        <input type="number" id="newPatientAge" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ej: 45">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Teléfono <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="newPatientPhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ej: +54 9 380 4123456">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Dirección <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="newPatientAddress" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ej: Av. Rivadavia 1234, La Rioja Capital">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Patologías Crónicas <span class="text-red-500">*</span>
+                    </label>
+                    <div class="space-y-2">
+                        <input type="text" id="newPatientCondition" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ej: Diabetes Tipo 2">
+                        <button type="button" onclick="addCondition()" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition text-sm font-medium">
+                            + Agregar Patología
+                        </button>
+                        <div id="conditionsList" class="flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Prioridad <span class="text-red-500">*</span>
+                        </label>
+                        <select id="newPatientPriority" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="baja">Baja</option>
+                            <option value="media" selected>Media</option>
+                            <option value="alta">Alta</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Periodo de Control <span class="text-red-500">*</span>
+                        </label>
+                        <select id="newPatientPeriod" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="mensual" selected>Mensual</option>
+                            <option value="trimestral">Trimestral</option>
+                            <option value="semestral">Semestral</option>
+                            <option value="anual">Anual</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Fecha Próximo Turno <span class="text-red-500">*</span>
+                        </label>
+                        <input type="date" id="newPatientNextDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Observaciones Iniciales
+                    </label>
+                    <textarea id="newPatientObservations" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3" placeholder="Información adicional relevante..."></textarea>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3">
+                <button onclick="closeAddPatientModal()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                    Cancelar
+                </button>
+                <button onclick="saveNewPatient()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                    Guardar Paciente
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Control Modal -->
+    <div id="newControlModal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full m-4 max-h-[90vh] overflow-y-auto">
+            <div class="bg-blue-600 text-white p-6 rounded-t-lg">
+                <h3 class="text-xl font-bold">Nuevo Control</h3>
+                <p class="text-sm text-blue-100 mt-1" id="modalPatientInfo"></p>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Motivo del Control <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="controlMotivo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3" placeholder="Descripción del motivo del control..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Prioridad <span class="text-red-500">*</span>
+                        </label>
+                        <select id="controlPrioridad" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="baja">Baja</option>
+                            <option value="media" selected>Media</option>
+                            <option value="alta">Alta</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Periodo Estimado <span class="text-red-500">*</span>
+                        </label>
+                        <select id="controlPeriodo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="mensual" selected>Mensual</option>
+                            <option value="trimestral">Trimestral</option>
+                            <option value="semestral">Semestral</option>
+                            <option value="anual">Anual</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Observaciones <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="controlObservaciones" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="4" placeholder="Observaciones clínicas, indicaciones, etc..."></textarea>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3">
+                <button onclick="closeControlModal()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                    Cancelar
+                </button>
+                <button onclick="saveControl()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                    Guardar Control
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data
+        let patients = [
+            {
+                id: 1,
+                name: 'María González',
+                dni: '35.123.456',
+                age: 45,
+                phone: '+54 9 380 4123456',
+                address: 'Av. Rivadavia 1234, La Rioja Capital',
+                location: { lat: -29.4131, lng: -66.8558 },
+                chronicConditions: ['Diabetes Tipo 2', 'Hipertensión Arterial'],
+                lastVisit: '2024-11-15',
+                nextAppointment: '2024-12-20',
+                priority: 'alta',
+                followUpPeriod: 'mensual',
+                status: 'programado',
+                visits: [
+                    { date: '2024-11-15', summary: 'Control glucémico. HbA1c 7.2%. Ajuste de medicación.', professional: 'Dr. Ramírez' },
+                    { date: '2024-10-10', summary: 'Paciente refiere mareos ocasionales. PA 140/90. Se indica incremento de antihipertensivo.', professional: 'Dra. Fernández' }
+                ]
+            },
+            {
+                id: 2,
+                name: 'Juan Carlos Pérez',
+                dni: '28.987.654',
+                age: 62,
+                phone: '+54 9 380 4987654',
+                address: 'San Martín 567, La Rioja Capital',
+                location: { lat: -29.4110, lng: -66.8520 },
+                chronicConditions: ['EPOC', 'Insuficiencia Cardíaca'],
+                lastVisit: '2024-10-20',
+                nextAppointment: '2024-12-05',
+                priority: 'alta',
+                followUpPeriod: 'mensual',
+                status: 'vencido',
+                visits: [
+                    { date: '2024-10-20', summary: 'Disnea clase II. Espirometría estable. Continuar tratamiento.', professional: 'Dr. Sosa' }
+                ]
+            },
+            {
+                id: 3,
+                name: 'Ana Rodríguez',
+                dni: '42.567.890',
+                age: 38,
+                phone: '+54 9 380 4567890',
+                address: 'Belgrano 890, La Rioja Capital',
+                location: { lat: -29.4145, lng: -66.8570 },
+                chronicConditions: ['Hipotiroidismo', 'Obesidad'],
+                lastVisit: '2024-09-10',
+                nextAppointment: '2025-01-15',
+                priority: 'media',
+                followUpPeriod: 'trimestral',
+                status: 'programado',
+                visits: [
+                    { date: '2024-09-10', summary: 'TSH 3.2. Peso 85kg. Adherencia a dieta regular. Motivar actividad física.', professional: 'Dra. Luna' }
+                ]
+            }
+        ];
+
+        let currentPatientId = null;
+        let tempConditions = [];
+        let editTempConditions = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStats();
+            renderPatients();
+            renderReports();
+            renderAlerts();
+            renderAllPatients();
+            
+            // Set minimum date for next appointment
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('newPatientNextDate').setAttribute('min', today);
+            document.getElementById('editPatientNextDate').setAttribute('min', today);
+        });
+
+        // Navigation
+        function changeView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewName + '-view').classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('border-blue-600', 'text-blue-600', 'bg-blue-50');
+                btn.classList.add('border-transparent', 'text-gray-600');
+            });
+            
+            event.target.closest('.nav-btn').classList.remove('border-transparent', 'text-gray-600');
+            event.target.closest('.nav-btn').classList.add('border-blue-600', 'text-blue-600', 'bg-blue-50');
+        }
+
+        // Update Stats
+        function updateStats() {
+            document.getElementById('totalPatients').textContent = patients.length;
+            document.getElementById('expiredControls').textContent = patients.filter(p => p.status === 'vencido').length;
+            document.getElementById('upcomingControls').textContent = patients.filter(p => p.status === 'programado').length;
+            document.getElementById('highPriority').textContent = patients.filter(p => p.priority === 'alta').length;
+            document.getElementById('alertCount').textContent = patients.filter(p => p.status === 'vencido').length + ' Alertas';
+        }
+
+        // Render Patients
+        function renderPatients() {
+            const container = document.getElementById('patientList');
+            const filtered = getFilteredPatients();
+            
+            container.innerHTML = filtered.map(patient => `
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-6">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-start space-x-4 flex-1">
+                                <div class="w-2 h-2 mt-2 rounded-full ${getPriorityColor(patient.priority)}"></div>
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <h3 class="text-lg font-bold text-gray-900">${patient.name}</h3>
+                                        <span class="text-sm text-gray-500">DNI: ${patient.dni}</span>
+                                        <span class="text-sm text-gray-500">${patient.age} años</span>
+                                        <span class="px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(patient.status)}">
+                                            ${patient.status.toUpperCase()}
+                                        </span>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-4 mb-3">
+                                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                                            </svg>
+                                            <span>${patient.phone}</span>
+                                        </div>
+                                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                                            </svg>
+                                            <span>${patient.address}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-2 mb-3">
+                                        ${patient.chronicConditions.map(c => `<span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium">${c}</span>`).join('')}
+                                    </div>
+
+                                    <div class="grid grid-cols-3 gap-4 text-sm">
+                                        <div>
+                                            <span class="text-gray-500">Última consulta:</span>
+                                            <span class="ml-2 font-semibold text-gray-900">${patient.lastVisit}</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-gray-500">Próximo control:</span>
+                                            <span class="ml-2 font-semibold text-blue-600">${patient.nextAppointment}</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-gray-500">Periodo:</span>
+                                            <span class="ml-2 font-semibold text-gray-900 capitalize">${patient.followUpPeriod}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex space-x-2">
+                                <button onclick="togglePatientExpand(${patient.id})" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                                    Ver Historia
+                                </button>
+                                <button onclick="openControlModal(${patient.id})" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                                    Nuevo Control
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="patient-expand-${patient.id}" class="patient-expanded border-t border-gray-200 bg-gray-50 p-6">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            Historia Clínica - Evolución de Consultas
+                        </h4>
+                        <div class="space-y-4">
+                            ${patient.visits.map(visit => `
+                                <div class="bg-white p-4 rounded-lg border border-gray-200">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                        </svg>
+                                        <span class="font-semibold text-gray-900">${visit.date}</span>
+                                        <span class="text-sm text-gray-500">- ${visit.professional}</span>
+                                    </div>
+                                    <p class="text-gray-700 text-sm leading-relaxed">${visit.summary}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="mt-6">
+                            <h5 class="font-bold text-gray-900 mb-3 flex items-center">
+                                <svg class="w-5 h-5 mr-2 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                Ubicación del Paciente
+                            </h5>
+                            <div class="bg-white p-4 rounded-lg border border-gray-200">
+                                <iframe
+                                    width="100%"
+                                    height="250"
+                                    frameborder="0"
+                                    style="border:0"
+                                    src="https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=${patient.location.lat},${patient.location.lng}&zoom=15"
+                                    allowfullscreen
+                                    class="rounded-lg">
+                                </iframe>
+                                <p class="text-sm text-gray-600 mt-2">${patient.address}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Toggle Patient Expand
+        function togglePatientExpand(patientId) {
+            const element = document.getElementById(`patient-expand-${patientId}`);
+            element.classList.toggle('active');
+        }
+
+        // Get Filtered Patients
+        function getFilteredPatients() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const priority = document.getElementById('filterPriority').value;
+            const status = document.getElementById('filterStatus').value;
+
+            return patients.filter(p => {
+                const matchesSearch = p.name.toLowerCase().includes(searchTerm) || p.dni.includes(searchTerm);
+                const matchesPriority = priority === 'all' || p.priority === priority;
+                const matchesStatus = status === 'all' || p.status === status;
+                return matchesSearch && matchesPriority && matchesStatus;
+            });
+        }
+
+        // Filter Patients
+        function filterPatients() {
+            renderPatients();
+        }
+
+        // Get Status Color
+        function getStatusColor(status) {
+            switch(status) {
+                case 'vencido': return 'bg-red-100 text-red-800 border-red-300';
+                case 'programado': return 'bg-green-100 text-green-800 border-green-300';
+                case 'proximo': return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+                default: return 'bg-gray-100 text-gray-800 border-gray-300';
+            }
+        }
+
+        // Get Priority Color
+        function getPriorityColor(priority) {
+            switch(priority) {
+                case 'alta': return 'bg-red-500';
+                case 'media': return 'bg-yellow-500';
+                case 'baja': return 'bg-blue-500';
+                default: return 'bg-gray-500';
+            }
+        }
+
+        // Open Control Modal
+        function openControlModal(patientId) {
+            currentPatientId = patientId;
+            const patient = patients.find(p => p.id === patientId);
+            document.getElementById('modalPatientInfo').textContent = `${patient.name} - DNI: ${patient.dni}`;
+            document.getElementById('newControlModal').classList.add('active');
+        }
+
+        // Close Control Modal
+        function closeControlModal() {
+            document.getElementById('newControlModal').classList.remove('active');
+            document.getElementById('controlMotivo').value = '';
+            document.getElementById('controlPrioridad').value = 'media';
+            document.getElementById('controlPeriodo').value = 'mensual';
+            document.getElementById('controlObservaciones').value = '';
+        }
+
+        // Save Control
+        function saveControl() {
+            const motivo = document.getElementById('controlMotivo').value;
+            const prioridad = document.getElementById('controlPrioridad').value;
+            const periodo = document.getElementById('controlPeriodo').value;
+            const observaciones = document.getElementById('controlObservaciones').value;
+
+            if (!motivo || !observaciones) {
+                alert('Por favor complete todos los campos obligatorios');
+                return;
+            }
+
+            const patient = patients.find(p => p.id === currentPatientId);
+            const today = new Date().toISOString().split('T')[0];
+            
+            patient.visits.unshift({
+                date: today,
+                summary: `${motivo}. ${observaciones}`,
+                professional: 'Dr. Juan Ramírez'
+            });
+            
+            patient.lastVisit = today;
+            patient.priority = prioridad;
+            patient.followUpPeriod = periodo;
+
+            alert('Control guardado exitosamente');
+            closeControlModal();
+            renderPatients();
+            renderReports();
+            updateStats();
+        }
+
+        // Render Reports
+        function renderReports() {
+            const expiredTable = document.getElementById('expiredTable');
+            const upcomingTable = document.getElementById('upcomingTable');
+
+            expiredTable.innerHTML = patients.filter(p => p.status === 'vencido').map(p => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm font-medium text-gray-900">${p.name}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">${p.dni}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">${p.chronicConditions.join(', ')}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">${p.lastVisit}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold text-white ${getPriorityColor(p.priority)}">
+                            ${p.priority.toUpperCase()}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+
+            upcomingTable.innerHTML = patients.filter(p => p.status === 'programado').map(p => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm font-medium text-gray-900">${p.name}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">${p.dni}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">${p.phone}</td>
+                    <td class="px-4 py-3 text-sm text-blue-600 font-semibold">${p.nextAppointment}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600 capitalize">${p.followUpPeriod}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Render Alerts
+        function renderAlerts() {
+            const alertsList = document.getElementById('alertsList');
+            const expired = patients.filter(p => p.status === 'vencido');
+
+            alertsList.innerHTML = expired.map(p => `
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg">
+                    <div class="flex items-start">
+                        <svg class="w-6 h-6 text-red-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-red-800">Control Vencido - ${p.name}</h4>
+                            <p class="text-sm text-red-700 mt-1">DNI: ${p.dni} | Último control: ${p.lastVisit}</p>
+                            <p class="text-sm text-red-700">Patologías: ${p.chronicConditions.join(', ')}</p>
+                            <p class="text-sm text-red-700">Contacto: ${p.phone}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-gray-500">No hay alertas pendientes</p>';
+        }
+
+        // Render All Patients (for Patients view)
+        function renderAllPatients() {
+            const container = document.getElementById('allPatientsList');
+            
+            container.innerHTML = patients.map(patient => `
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-3 h-3 rounded-full ${getPriorityColor(patient.priority)}"></div>
+                            <div>
+                                <h4 class="font-bold text-gray-900">${patient.name}</h4>
+                                <p class="text-sm text-gray-600">DNI: ${patient.dni} | ${patient.age} años</p>
+                                <p class="text-sm text-gray-600">${patient.chronicConditions.join(', ')}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(patient.status)}">
+                                ${patient.status.toUpperCase()}
+                            </span>
+                            <button onclick="editPatient(${patient.id})" class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm">
+                                Editar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Show Add Patient Modal
+        function showAddPatientModal() {
+            tempConditions = [];
+            document.getElementById('addPatientModal').classList.add('active');
+            document.getElementById('conditionsList').innerHTML = '';
+        }
+
+        // Close Add Patient Modal
+        function closeAddPatientModal() {
+            document.getElementById('addPatientModal').classList.remove('active');
+            tempConditions = [];
+            // Clear form
+            document.getElementById('newPatientName').value = '';
+            document.getElementById('newPatientDNI').value = '';
+            document.getElementById('newPatientAge').value = '';
+            document.getElementById('newPatientPhone').value = '';
+            document.getElementById('newPatientAddress').value = '';
+            document.getElementById('newPatientCondition').value = '';
+            document.getElementById('newPatientPriority').value = 'media';
+            document.getElementById('newPatientPeriod').value = 'mensual';
+            document.getElementById('newPatientNextDate').value = '';
+            document.getElementById('newPatientObservations').value = '';
+            document.getElementById('conditionsList').innerHTML = '';
+        }
+
+        // Add Condition
+        function addCondition() {
+            const conditionInput = document.getElementById('newPatientCondition');
+            const condition = conditionInput.value.trim();
+            
+            if (condition && !tempConditions.includes(condition)) {
+                tempConditions.push(condition);
+                updateConditionsList();
+                conditionInput.value = '';
+            }
+        }
+
+        // Update Conditions List
+        function updateConditionsList() {
+            const container = document.getElementById('conditionsList');
+            container.innerHTML = tempConditions.map((condition, index) => `
+                <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium flex items-center space-x-2">
+                    <span>${condition}</span>
+                    <button onclick="removeCondition(${index})" class="text-purple-600 hover:text-purple-900">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        // Remove Condition
+        function removeCondition(index) {
+            tempConditions.splice(index, 1);
+            updateConditionsList();
+        }
+
+        // Save New Patient
+        function saveNewPatient() {
+            const name = document.getElementById('newPatientName').value.trim();
+            const dni = document.getElementById('newPatientDNI').value.trim();
+            const age = document.getElementById('newPatientAge').value;
+            const phone = document.getElementById('newPatientPhone').value.trim();
+            const address = document.getElementById('newPatientAddress').value.trim();
+            const priority = document.getElementById('newPatientPriority').value;
+            const period = document.getElementById('newPatientPeriod').value;
+            const nextDate = document.getElementById('newPatientNextDate').value;
+            const observations = document.getElementById('newPatientObservations').value.trim();
+
+            // Validation
+            if (!name || !dni || !age || !phone || !address || tempConditions.length === 0 || !nextDate) {
+                alert('Por favor complete todos los campos obligatorios y agregue al menos una patología crónica');
+                return;
+            }
+
+            // Create new patient
+            const newPatient = {
+                id: patients.length > 0 ? Math.max(...patients.map(p => p.id)) + 1 : 1,
+                name: name,
+                dni: dni,
+                age: parseInt(age),
+                phone: phone,
+                address: address,
+                location: { lat: -29.4131, lng: -66.8558 }, // Default location La Rioja
+                chronicConditions: [...tempConditions],
+                lastVisit: new Date().toISOString().split('T')[0],
+                nextAppointment: nextDate,
+                priority: priority,
+                followUpPeriod: period,
+                status: 'programado',
+                visits: observations ? [{
+                    date: new Date().toISOString().split('T')[0],
+                    summary: observations,
+                    professional: 'Dr. Juan Ramírez'
+                }] : []
+            };
+
+            patients.push(newPatient);
+            
+            alert('Paciente agregado exitosamente');
+            closeAddPatientModal();
+            updateStats();
+            renderPatients();
+            renderReports();
+            renderAlerts();
+            renderAllPatients();
+        }
+
+        // Edit Patient (placeholder)
+        function editPatient(patientId) {
+            const patient = patients.find(p => p.id === patientId);
+            if (!patient) return;
+
+            // Populate form with patient data
+            document.getElementById('editPatientId').value = patient.id;
+            document.getElementById('editPatientName').value = patient.name;
+            document.getElementById('editPatientDNI').value = patient.dni;
+            document.getElementById('editPatientAge').value = patient.age;
+            document.getElementById('editPatientPhone').value = patient.phone;
+            document.getElementById('editPatientAddress').value = patient.address;
+            document.getElementById('editPatientPriority').value = patient.priority;
+            document.getElementById('editPatientPeriod').value = patient.followUpPeriod;
+            document.getElementById('editPatientNextDate').value = patient.nextAppointment;
+
+            // Set conditions
+            editTempConditions = [...patient.chronicConditions];
+            updateEditConditionsList();
+
+            // Show modal
+            document.getElementById('editPatientModal').classList.add('active');
+        }
+
+        // Close Edit Patient Modal
+        function closeEditPatientModal() {
+            document.getElementById('editPatientModal').classList.remove('active');
+            editTempConditions = [];
+            document.getElementById('editConditionsList').innerHTML = '';
+        }
+
+        // Add Edit Condition
+        function addEditCondition() {
+            const conditionInput = document.getElementById('editPatientCondition');
+            const condition = conditionInput.value.trim();
+            
+            if (condition && !editTempConditions.includes(condition)) {
+                editTempConditions.push(condition);
+                updateEditConditionsList();
+                conditionInput.value = '';
+            }
+        }
+
+        // Update Edit Conditions List
+        function updateEditConditionsList() {
+            const container = document.getElementById('editConditionsList');
+            container.innerHTML = editTempConditions.map((condition, index) => `
+                <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium flex items-center space-x-2">
+                    <span>${condition}</span>
+                    <button onclick="removeEditCondition(${index})" class="text-purple-600 hover:text-purple-900">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        // Remove Edit Condition
+        function removeEditCondition(index) {
+            editTempConditions.splice(index, 1);
+            updateEditConditionsList();
+        }
+
+        // Update Patient
+        function updatePatient() {
+            const patientId = parseInt(document.getElementById('editPatientId').value);
+            const name = document.getElementById('editPatientName').value.trim();
+            const dni = document.getElementById('editPatientDNI').value.trim();
+            const age = document.getElementById('editPatientAge').value;
+            const phone = document.getElementById('editPatientPhone').value.trim();
+            const address = document.getElementById('editPatientAddress').value.trim();
+            const priority = document.getElementById('editPatientPriority').value;
+            const period = document.getElementById('editPatientPeriod').value;
+            const nextDate = document.getElementById('editPatientNextDate').value;
+
+            // Validation
+            if (!name || !dni || !age || !phone || !address || editTempConditions.length === 0 || !nextDate) {
+                alert('Por favor complete todos los campos obligatorios y mantenga al menos una patología crónica');
+                return;
+            }
+
+            // Find and update patient
+            const patientIndex = patients.findIndex(p => p.id === patientId);
+            if (patientIndex !== -1) {
+                patients[patientIndex].name = name;
+                patients[patientIndex].dni = dni;
+                patients[patientIndex].age = parseInt(age);
+                patients[patientIndex].phone = phone;
+                patients[patientIndex].address = address;
+                patients[patientIndex].chronicConditions = [...editTempConditions];
+                patients[patientIndex].priority = priority;
+                patients[patientIndex].followUpPeriod = period;
+                patients[patientIndex].nextAppointment = nextDate;
+
+                alert('Paciente actualizado exitosamente');
+                closeEditPatientModal();
+                updateStats();
+                renderPatients();
+                renderReports();
+                renderAlerts();
+                renderAllPatients();
+            }
+        }
+    </script>
+</body>
+</html>
